@@ -9,6 +9,7 @@ from opentelemetry.semconv._incubating.attributes import gen_ai_attributes as Ge
 from opentelemetry.semconv._incubating.attributes.gen_ai_attributes import GenAiOperationNameValues
 from opentelemetry.semconv_ai import GenAICustomOperationName, SpanAttributes
 from opentelemetry.instrumentation.langchain.span_utils import SpanHolder
+from opentelemetry.instrumentation.langchain.utils import should_send_prompts
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -470,7 +471,7 @@ def create_agent_wrapper(tracer: Tracer, provider_name: str = "langchain"):
             # Extract system instructions from prompt/system_prompt parameter
             # LangGraph uses "prompt", LangChain uses "system_prompt"
             system_instructions = kwargs.get("prompt") or kwargs.get("system_prompt")
-            if system_instructions:
+            if system_instructions and should_send_prompts():
                 if isinstance(system_instructions, str):
                     span.set_attribute(GenAIAttributes.GEN_AI_SYSTEM_INSTRUCTIONS, system_instructions)
                 elif hasattr(system_instructions, 'content'):

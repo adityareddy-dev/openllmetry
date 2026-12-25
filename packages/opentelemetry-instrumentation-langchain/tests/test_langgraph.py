@@ -742,6 +742,24 @@ def test_create_agent_with_system_prompt(instrument_legacy, span_exporter):
     assert "helpful assistant" in create_span.attributes[GenAIAttributes.GEN_AI_SYSTEM_INSTRUCTIONS]
 
 
+def test_create_agent_system_prompt_without_content(instrument_with_no_content, span_exporter):
+    """The system prompt is content, so it stays out of the span when content tracing is off."""
+    from langchain_core.language_models import FakeListChatModel
+    from langgraph.prebuilt import create_react_agent
+
+    create_react_agent(
+        model=FakeListChatModel(responses=["Mock"]),
+        tools=[],
+        name="PromptAgent",
+        prompt="You are a helpful assistant that provides accurate information.",
+    )
+
+    create_span = next(s for s in span_exporter.get_finished_spans() if "create_agent" in s.name)
+
+    assert create_span.attributes[GenAIAttributes.GEN_AI_AGENT_NAME] == "PromptAgent"
+    assert GenAIAttributes.GEN_AI_SYSTEM_INSTRUCTIONS not in create_span.attributes
+
+
 @pytest.mark.asyncio
 async def test_async_middleware_hook(instrument_legacy, span_exporter):
     """Test async middleware hook creates span with correct attributes."""
