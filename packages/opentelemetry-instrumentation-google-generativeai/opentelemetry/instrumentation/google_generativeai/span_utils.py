@@ -767,7 +767,7 @@ def set_model_response_attributes(
             output_tokens = (output_tokens or 0) + thoughts_token_count
             _set_span_attribute(
                 span,
-                SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS,
+                GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS,
                 thoughts_token_count,
             )
         _set_span_attribute(

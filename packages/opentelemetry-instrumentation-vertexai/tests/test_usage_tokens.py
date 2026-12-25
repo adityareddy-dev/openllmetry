@@ -33,7 +33,7 @@ def test_thinking_tokens_count_as_output(tracer_provider, span_exporter):
     attrs = _span_attributes(tracer_provider, span_exporter, usage)
 
     assert attrs[GenAIAttributes.GEN_AI_USAGE_OUTPUT_TOKENS] == 302
-    assert attrs[SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS] == 300
+    assert attrs[GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS] == 300
     assert (
         attrs[GenAIAttributes.GEN_AI_USAGE_INPUT_TOKENS] + attrs[GenAIAttributes.GEN_AI_USAGE_OUTPUT_TOKENS]
         == attrs[SpanAttributes.LLM_USAGE_TOTAL_TOKENS]
@@ -54,6 +54,6 @@ def test_missing_token_counts(tracer_provider, span_exporter, counts, expected_o
 
     assert attrs[GenAIAttributes.GEN_AI_USAGE_OUTPUT_TOKENS] == expected_output
     if "thoughts_token_count" in counts:
-        assert attrs[SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS] == 300
+        assert attrs[GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS] == 300
     else:
-        assert SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS not in attrs
+        assert GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS not in attrs

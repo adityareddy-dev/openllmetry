@@ -1,6 +1,9 @@
 import pytest
 from openai import AsyncOpenAI, OpenAI
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.semconv._incubating.attributes import (
+    gen_ai_attributes as GenAIAttributes,
+)
 
 
 @pytest.mark.vcr
@@ -25,6 +28,11 @@ def test_responses_with_raw_response(
     assert span.attributes["gen_ai.response.id"] == response.id
     assert span.attributes["gen_ai.usage.input_tokens"] == response.usage.input_tokens
     assert span.attributes["gen_ai.usage.output_tokens"] == response.usage.output_tokens
+    assert (
+        span.attributes[GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS]
+        == response.usage.output_tokens_details.reasoning_tokens
+        > 0
+    )
 
 
 @pytest.mark.vcr
@@ -52,3 +60,8 @@ async def test_async_responses_with_raw_response(
     assert span.attributes["gen_ai.response.id"] == response.id
     assert span.attributes["gen_ai.usage.input_tokens"] == response.usage.input_tokens
     assert span.attributes["gen_ai.usage.output_tokens"] == response.usage.output_tokens
+    assert (
+        span.attributes[GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS]
+        == response.usage.output_tokens_details.reasoning_tokens
+        > 0
+    )

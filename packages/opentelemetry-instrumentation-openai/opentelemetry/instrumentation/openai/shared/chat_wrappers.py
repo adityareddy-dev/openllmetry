@@ -364,7 +364,7 @@ def _handle_response(
 
     _set_span_attribute(
         span,
-        SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS,
+        GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS,
         reasoning_tokens,
     )
 

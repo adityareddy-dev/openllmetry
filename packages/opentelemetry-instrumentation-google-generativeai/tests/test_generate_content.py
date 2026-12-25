@@ -82,7 +82,7 @@ def test_client_spans(exporter, genai_client):
 
     # The cassette reports 877 candidate tokens and 1058 thinking tokens.
     assert attrs[GenAIAttributes.GEN_AI_USAGE_OUTPUT_TOKENS] == 877 + 1058
-    assert attrs[SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS] == 1058
+    assert attrs[GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS] == 1058
     assert (
         attrs[GenAIAttributes.GEN_AI_USAGE_INPUT_TOKENS]
         + attrs[GenAIAttributes.GEN_AI_USAGE_OUTPUT_TOKENS]
@@ -364,9 +364,9 @@ def test_set_model_response_attributes_missing_token_counts(
     set_attr_calls = {c[0][0]: c[0][1] for c in span.set_attribute.call_args_list}
     assert set_attr_calls[GenAIAttributes.GEN_AI_USAGE_OUTPUT_TOKENS] == expected_output
     if thoughts is None:
-        assert SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS not in set_attr_calls
+        assert GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS not in set_attr_calls
     else:
-        assert set_attr_calls[SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS] == thoughts
+        assert set_attr_calls[GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS] == thoughts
     recorded = {
         c.kwargs["attributes"][GenAIAttributes.GEN_AI_TOKEN_TYPE]: c.args[0]
         for c in token_histogram.record.call_args_list

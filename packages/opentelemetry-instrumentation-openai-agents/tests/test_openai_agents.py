@@ -597,12 +597,12 @@ def test_extract_response_attributes_sets_cache_read_input_tokens():
 
 def test_extract_response_attributes_sets_reasoning_tokens():
     """_extract_response_attributes must read usage.output_tokens_details.reasoning_tokens
-    and set gen_ai.usage.reasoning_tokens on the span."""
+    and set gen_ai.usage.reasoning.output_tokens on the span."""
     response = _make_fake_response(reasoning_tokens=256)
     span = MagicMock()
 
     _extract_response_attributes(span, response, trace_content=False)
 
     span.set_attribute.assert_any_call(
-        SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS, 256
+        GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS, 256
     )

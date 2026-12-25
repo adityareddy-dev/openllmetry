@@ -1446,7 +1446,28 @@ def test_chat_reasoning(instrument_legacy, span_exporter,
     span = spans[-1]
 
     assert span.attributes["gen_ai.request.reasoning_effort"] == "low"
-    assert span.attributes["gen_ai.usage.reasoning_tokens"] > 0
+    assert span.attributes[GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS] > 0
+
+
+@pytest.mark.vcr
+@pytest.mark.default_cassette("test_chat_reasoning.yaml")
+@pytest.mark.asyncio
+@pytest.mark.skipif(not is_reasoning_supported(),
+                    reason="Reasoning is not supported in older OpenAI library versions")
+async def test_async_chat_reasoning(instrument_legacy, span_exporter, async_openai_client):
+    await async_openai_client.chat.completions.create(
+        model="gpt-5-nano",
+        messages=[
+            {
+                "role": "user",
+                "content": "Count r's in strawberry"
+            }
+        ],
+        reasoning_effort="low",
+    )
+
+    (span,) = span_exporter.get_finished_spans()
+    assert span.attributes[GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS] > 0
 
 
 @pytest.mark.vcr

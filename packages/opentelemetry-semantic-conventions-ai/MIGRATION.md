@@ -107,6 +107,19 @@ Some constants kept their Python name but the underlying **string value** change
 > **Dashboard impact**: Update any Grafana queries, alerts, or OTLP processors that filter on
 > these attribute names.
 
+### Reasoning token attribute
+
+The OpenAI, OpenAI Agents, Google Generative AI and Vertex AI instrumentations record reasoning
+tokens under the upstream name, `GenAIAttributes.GEN_AI_USAGE_REASONING_OUTPUT_TOKENS`.
+`SpanAttributes.GEN_AI_USAGE_REASONING_TOKENS` keeps its old string value.
+
+| Old attribute | New attribute |
+|---|---|
+| `gen_ai.usage.reasoning_tokens` | `gen_ai.usage.reasoning.output_tokens` |
+
+> **Dashboard impact**: Update any Grafana queries, alerts, or OTLP processors that filter on
+> `gen_ai.usage.reasoning_tokens`.
+
 ### `GenAISystem` values
 
 All `GenAISystem` enum values now use the OTel spec canonical form (lowercase / dot-separated).
