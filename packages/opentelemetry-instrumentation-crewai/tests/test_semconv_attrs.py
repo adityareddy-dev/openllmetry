@@ -7,19 +7,24 @@ verify the names that actually land on emitted spans, not mock call arguments.
 Coverage:
   - CrewAISpanAttributes._process_llm: all field → attribute name mappings
   - wrap_* spans: gen_ai.provider.name + gen_ai.operation.name (not deprecated gen_ai.system)
-  - wrap_kickoff / agent / task: operation invoke_agent; wrap_llm_call: operation chat
+  - wrap_kickoff: operation invoke_workflow; agent: invoke_agent; task: no operation;
+    wrap_llm_call: chat
   - Absence of every legacy llm.* attribute name
 """
 
+import asyncio
 import json
 import pytest
 from unittest.mock import MagicMock, patch
+from crewai import Agent, Crew, Task
+from crewai.llms.base_llm import BaseLLM
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.semconv._incubating.attributes import gen_ai_attributes as GenAIAttributes
 from opentelemetry.semconv._incubating.attributes.gen_ai_attributes import GenAiOperationNameValues
 
+from opentelemetry.instrumentation.crewai import CrewAIInstrumentor
 from opentelemetry.instrumentation.crewai.crewai_span_attributes import CrewAISpanAttributes
 from opentelemetry.instrumentation.crewai.instrumentation import (
     wrap_kickoff,
@@ -280,11 +285,11 @@ class TestWrapKickoff:
         self._run(tracer)
         assert span_attrs(exporter, "crewai.workflow").get("gen_ai.provider.name") == "crewai"
 
-    def test_gen_ai_operation_name_is_invoke_agent(self, tracer, exporter):
+    def test_gen_ai_operation_name_is_invoke_workflow(self, tracer, exporter):
         self._run(tracer)
         assert (
             span_attrs(exporter, "crewai.workflow").get("gen_ai.operation.name")
-            == GenAiOperationNameValues.INVOKE_AGENT.value
+            == GenAiOperationNameValues.INVOKE_WORKFLOW.value
         )
 
     def test_span_name(self, tracer, exporter):
@@ -373,12 +378,51 @@ class TestWrapTaskExecute:
         mock_wrapped = MagicMock(return_value="task output")
         wrap_task_execute(tracer, None, None)(mock_wrapped, instance, [], {})
 
-    def test_gen_ai_provider_and_operation(self, tracer, exporter):
+    def test_gen_ai_provider_without_operation(self, tracer, exporter):
         self._run(tracer)
         attrs = span_attrs(exporter)
         assert GenAIAttributes.GEN_AI_SYSTEM not in attrs
         assert attrs.get("gen_ai.provider.name") == "crewai"
-        assert attrs.get("gen_ai.operation.name") == GenAiOperationNameValues.INVOKE_AGENT.value
+        # OTel GenAI has no operation for a task. The agent span below it is the invoke_agent one.
+        assert "gen_ai.operation.name" not in attrs
+
+
+# ---------------------------------------------------------------------------
+# A real crew — one invoke_agent span per agent run
+# ---------------------------------------------------------------------------
+
+
+class StubLLM(BaseLLM):
+    def call(self, *args, **kwargs):
+        return "Mocked response"
+
+
+@pytest.mark.parametrize(
+    "run",
+    [lambda crew: crew.kickoff(), lambda crew: asyncio.run(crew.kickoff_async())],
+    ids=["kickoff", "kickoff_async"],
+)
+def test_only_the_agent_span_is_invoke_agent(exporter, monkeypatch, tmp_path, run):
+    monkeypatch.setenv("CREWAI_DISABLE_TELEMETRY", "true")
+    monkeypatch.setenv("CREWAI_STORAGE_DIR", str(tmp_path))
+    agent = Agent(role="Researcher", goal="Answer", backstory="An expert", llm=StubLLM(model="stub-model"))
+    task = Task(description="Summarize", expected_output="A summary", agent=agent)
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    # instrument() stays mocked on this singleton once test_crewai_instrumentation.py has run.
+    instrumentor = CrewAIInstrumentor()
+    instrumentor._instrument(tracer_provider=provider)
+    try:
+        run(Crew(agents=[agent], tasks=[task], tracing=False))
+    finally:
+        instrumentor._uninstrument()
+
+    operations = {s.name: s.attributes.get("gen_ai.operation.name") for s in exporter.get_finished_spans()}
+    assert operations == {
+        "crewai.workflow": GenAiOperationNameValues.INVOKE_WORKFLOW.value,
+        "Summarize.task": None,
+        "Researcher.agent": GenAiOperationNameValues.INVOKE_AGENT.value,
+    }
 
 
 # ---------------------------------------------------------------------------

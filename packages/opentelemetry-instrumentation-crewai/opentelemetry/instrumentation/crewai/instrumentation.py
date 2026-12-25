@@ -118,7 +118,7 @@ def wrap_kickoff(tracer: Tracer, duration_histogram: Histogram, token_histogram:
         kind=SpanKind.INTERNAL,
         attributes={
             GenAIAttributes.GEN_AI_PROVIDER_NAME: GenAISystem.CREWAI.value,
-            GenAIAttributes.GEN_AI_OPERATION_NAME: GenAiOperationNameValues.INVOKE_AGENT.value,
+            GenAIAttributes.GEN_AI_OPERATION_NAME: GenAiOperationNameValues.INVOKE_WORKFLOW.value,
         }
     ) as span:
         try:
@@ -199,7 +199,6 @@ def wrap_task_execute(tracer, duration_histogram, token_histogram, wrapped, inst
         attributes={
             SpanAttributes.TRACELOOP_SPAN_KIND: TraceloopSpanKindValues.TASK.value,
             GenAIAttributes.GEN_AI_PROVIDER_NAME: GenAISystem.CREWAI.value,
-            GenAIAttributes.GEN_AI_OPERATION_NAME: GenAiOperationNameValues.INVOKE_AGENT.value,
         }
     ) as span:
         try:
